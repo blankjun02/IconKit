@@ -21,7 +21,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ListItem
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -173,24 +174,26 @@ internal fun IconPreviewActions(selection: IconPreviewSelection?, appName: Strin
     } else if (bitmap != null) {
         val save = { pendingSave = bitmap; onDismiss(); saveLauncher.launch(filename) }
         ModalBottomSheet(onDismissRequest = onDismiss) {
-            Column(Modifier.fillMaxWidth().padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(bitmap.asImageBitmap(), null, Modifier.size(64.dp))
-                ListItem(headlineContent = { Text(stringResource(R.string.icon_open)) }, modifier = Modifier.clickableAction { openOrShare(bitmap, false) })
-                ListItem(headlineContent = { Text(stringResource(R.string.icon_share)) }, modifier = Modifier.clickableAction { openOrShare(bitmap, true) })
-                ListItem(headlineContent = { Text(stringResource(R.string.icon_save)) }, modifier = Modifier.clickableAction(save))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(R.string.icon_actions), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(bottom = 16.dp))
+                Image(bitmap.asImageBitmap(), null, Modifier.size(72.dp).padding(bottom = 8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(onClick = { openOrShare(bitmap, false) }, modifier = Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) { Text(stringResource(R.string.icon_open), maxLines = 1) }
+                    FilledTonalButton(onClick = { openOrShare(bitmap, true) }, modifier = Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) { Text(stringResource(R.string.icon_share), maxLines = 1) }
+                    FilledTonalButton(onClick = save, modifier = Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) { Text(stringResource(R.string.icon_save), maxLines = 1) }
+                }
                 selection.original?.let { original ->
-                    Text(stringResource(R.string.icon_original_format, original.filename.substringAfterLast('.', "").uppercase(), original.entryPath), modifier = Modifier.padding(horizontal = 24.dp))
-                    ListItem(headlineContent = { Text(stringResource(R.string.icon_save_original)) }, modifier = Modifier.clickableAction {
-                        pendingOriginal = original; onDismiss(); originalLauncher.launch(original.filename)
-                    })
+                    Text(stringResource(R.string.icon_original_format, original.filename.substringAfterLast('.', "").uppercase(), original.entryPath), modifier = Modifier.fillMaxWidth().padding(top = 12.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
+                    FilledTonalButton(onClick = { pendingOriginal = original; onDismiss(); originalLauncher.launch(original.filename) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        Text(stringResource(R.string.icon_save_original))
+                    }
                 }
                 selection.backgroundColor?.let { color ->
                     val value = String.format(java.util.Locale.ROOT, "#%08X", color)
-                    Text(stringResource(R.string.icon_background_color, value), modifier = Modifier.clickable { copyColor(value) }.padding(horizontal = 24.dp, vertical = 8.dp))
+                    Text(stringResource(R.string.icon_background_color, value), modifier = Modifier.fillMaxWidth().padding(top = 12.dp).clickable { copyColor(value) }, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }
     }
 }
 
-private fun Modifier.clickableAction(onClick: () -> Unit): Modifier = this.then(Modifier.clickable(onClick = onClick))

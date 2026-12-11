@@ -61,7 +61,7 @@ class AppPreferences(context: Context) {
     fun updateEnableBlur(value: Boolean) = update("enable_blur", value) { enableBlur = value }
     fun updateFloatingNavigationBar(value: Boolean) = update("floating_navigation_bar", value) { floatingNavigationBar = value }
     fun updatePageScale(value: Float) = update("page_scale", value.coerceIn(.85f, 1.20f)) { pageScale = value.coerceIn(.85f, 1.20f) }
-    fun updateSelectedTab(value: Int) { selectedTab = value.coerceIn(0, 2) }
+    fun updateSelectedTab(value: Int) { selectedTab = value.coerceIn(0, 3) }
     fun openThemePage() { showThemePage = true }
     fun closeThemePage() { showThemePage = false }
     fun openAboutPage() { showAboutPage = true }

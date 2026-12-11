@@ -132,6 +132,7 @@ import com.blacksoft.iconkit.core.InspectedApp
 import com.blacksoft.iconkit.core.IconRequestArchive
 import com.blacksoft.iconkit.ui.AppsViewModel
 import com.blacksoft.iconkit.ui.AppIconDetailScreen
+import com.blacksoft.iconkit.ui.IconMakerPage
 import com.blacksoft.iconkit.ui.AboutScreen
 import com.blacksoft.iconkit.ui.ManagerStyleDropdownItem
 import com.blacksoft.iconkit.ui.IconDetectionSource
@@ -221,7 +222,7 @@ class MainActivity : ComponentActivity() {
 private fun IconKitApp(preferences: AppPreferences) {
     val activity = LocalContext.current as? ComponentActivity
     // Keep navigation outside the theme subtree so a style/theme replacement cannot reset it.
-    val pagerState = rememberPagerState(initialPage = preferences.selectedTab, pageCount = { 3 })
+    val pagerState = rememberPagerState(initialPage = preferences.selectedTab, pageCount = { 4 })
     LaunchedEffect(pagerState.settledPage) {
         preferences.updateSelectedTab(pagerState.settledPage)
     }
@@ -374,14 +375,17 @@ private fun PredictivePageOverlay(
         enter = slideInHorizontally { it },
         exit = slideOutHorizontally { it } + fadeOut(),
     ) {
+        // Like MIUIX slide navigation, clip only the leading corners while moving.
+        val isTransitioning = transition.currentState != transition.targetState
         Box(
             Modifier.fillMaxSize().graphicsLayer {
-                translationX = size.width * backProgress.value
-                val scale = 1f - backProgress.value * .04f
+                val progress = backProgress.value.coerceIn(0f, 1f)
+                translationX = size.width * progress
+                val scale = 1f - progress * .04f
                 scaleX = scale
                 scaleY = scale
-                shape = RoundedCornerShape(cornerRadius)
-                clip = cornerRadius > 0.dp
+                shape = RoundedCornerShape(topStart = cornerRadius, bottomStart = cornerRadius)
+                clip = cornerRadius > 0.dp && (isTransitioning || progress > 0f)
             }
         ) { content() }
     }
@@ -404,7 +408,7 @@ private fun rememberSystemWindowCornerRadius(): androidx.compose.ui.unit.Dp {
     return with(density) { radiusPx.toDp() }
 }
 
-private val tabTitles = intArrayOf(R.string.all_apps, R.string.statistics, R.string.settings)
+private val tabTitles = intArrayOf(R.string.all_apps, R.string.icon_maker, R.string.statistics, R.string.settings)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -435,7 +439,7 @@ private fun MaterialShell(preferences: AppPreferences, showThemePage: Boolean, p
             NavigationBar(
                 containerColor = MaterialTheme.colorScheme.surfaceContainer
             ) {
-                val icons = listOf(Icons.Filled.Apps, Icons.Filled.PieChart, Icons.Filled.Settings)
+                val icons = listOf(Icons.Filled.Apps, RenderResolutionIcon, Icons.Filled.PieChart, Icons.Filled.Settings)
                 tabTitles.forEachIndexed { index, title ->
                     NavigationBarItem(
                         selected = pagerState.navigationSelectedPage == index,
@@ -469,11 +473,12 @@ private fun SlidingMaterialTopBars(preferences: AppPreferences, pagerState: Page
 private fun MiuixShell(preferences: AppPreferences, showThemePage: Boolean, pagerState: PagerState) {
     val scrollBehavior = MiuixScrollBehavior()
     val appsBackdrop = rememberManagerBlurBackdrop(preferences.enableBlur)
+    val makerBackdrop = rememberManagerBlurBackdrop(preferences.enableBlur)
     val statisticsBackdrop = rememberManagerBlurBackdrop(preferences.enableBlur)
     val settingsBackdrop = rememberManagerBlurBackdrop(preferences.enableBlur)
     // As in the MIUIX demo, the bottom bar samples one layer containing the composed pager.
     val pagerBackdrop = rememberManagerBlurBackdrop(preferences.enableBlur)
-    val pageBackdrops = listOf(appsBackdrop, statisticsBackdrop, settingsBackdrop)
+    val pageBackdrops = listOf(appsBackdrop, makerBackdrop, statisticsBackdrop, settingsBackdrop)
     val blurBackdrop = pageBackdrops[pagerState.currentPage]
     if (showThemePage) {
         MiuixScaffold(
@@ -538,7 +543,7 @@ private fun SlidingMiuixTopBars(
 @Composable
 private fun MiuixFloatingBottomBar(pagerState: PagerState, backdrop: LayerBackdrop?) {
     val scope = rememberCoroutineScope()
-    val icons = listOf(IconKitGlassIcons.OuterScreenApps, IconKitGlassIcons.AppData, IconKitGlassIcons.SettingsFill)
+    val icons = listOf(IconKitGlassIcons.OuterScreenApps, RenderResolutionIcon, IconKitGlassIcons.AppData, IconKitGlassIcons.SettingsFill)
     val items = tabTitles.mapIndexed { index, title -> GlassNavigationItem(icon = icons[index], label = stringResource(title)) }
     GlassNavigationBar(
         items = items,
@@ -557,7 +562,7 @@ private fun MiuixBottomBar(pagerState: PagerState, transparent: Boolean = false)
         showDivider = true,
         mode = NavigationBarDisplayMode.IconAndText,
     ) {
-        val icons = listOf(IconKitGlassIcons.OuterScreenApps, IconKitGlassIcons.AppData, IconKitGlassIcons.SettingsFill)
+        val icons = listOf(IconKitGlassIcons.OuterScreenApps, RenderResolutionIcon, IconKitGlassIcons.AppData, IconKitGlassIcons.SettingsFill)
         tabTitles.forEachIndexed { index, title ->
             MiuixNavigationBarItem(
                 selected = pagerState.navigationSelectedPage == index,
@@ -597,7 +602,8 @@ private fun Page(
         val backdrop = backdrops.getOrNull(page)
         when (page) {
             0 -> AllAppsPage(preferences, Modifier.fillMaxSize(), miuixScrollBehavior, contentPadding, backdrop, onSearchBottomChanged)
-            1 -> StatisticsPage(preferences, Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier), contentPadding)
+            1 -> IconMakerPage(preferences.uiStyle, Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier), contentPadding)
+            2 -> StatisticsPage(preferences, Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier), contentPadding)
             else -> when (preferences.uiStyle) {
                 UiStyle.MATERIAL3 -> MaterialSettings(preferences, Modifier.fillMaxSize())
                 UiStyle.MIUIX -> MiuixSettings(preferences, Modifier.fillMaxSize().then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier), miuixScrollBehavior, contentPadding)
